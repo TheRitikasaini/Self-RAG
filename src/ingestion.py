@@ -2,6 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
+from src.config import COLLECTION_NAME, PERSIST_DIRECTORY, EMBEDDING_MODEL, TOP_K
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import WebBaseLoader
@@ -62,8 +63,16 @@ def create_embeddings():
         model=EMBEDDING_MODEL
     )
 
-def create_vector_store(chunks, embeddings):
-    """Create a Chroma vector store from document chunks."""
+def build_vector_store():
+    """
+    Build and persist the Chroma vector store.
+    """
+
+    documents = load_documents()
+
+    chunks = split_documents(documents)
+
+    embeddings = create_embeddings()
 
     print("Creating Chroma vector store...")
 
@@ -71,47 +80,68 @@ def create_vector_store(chunks, embeddings):
         documents=chunks,
         embedding=embeddings,
         collection_name=COLLECTION_NAME,
+        persist_directory=PERSIST_DIRECTORY,
     )
 
-    print("✅ Vector store created successfully.")
+    print("✅ Vector store created and saved.")
 
     return vector_store
 
-def get_retriever(vector_store):
-    """Return a retriever for semantic search."""
+def load_vector_store():
+    """
+    Load the persisted Chroma vector store.
+    """
 
-    retriever = vector_store.as_retriever(
-        search_kwargs={"k": 3}
+    embeddings = create_embeddings()
+
+    vector_store = Chroma(
+        collection_name=COLLECTION_NAME,
+        embedding_function=embeddings,
+        persist_directory=PERSIST_DIRECTORY,
     )
 
-    return retriever
+    return vector_store
+
+def create_retriever():
+    """
+    Create a retriever from the persisted vector store.
+    """
+
+    vector_store = load_vector_store()
+
+    return vector_store.as_retriever(
+        search_kwargs={"k": TOP_K}
+    )
 
 if __name__ == "__main__":
-    docs = load_documents()
-    # print("\n----- First Document Preview -----\n")
-    # print(docs[0].page_content[:500])
-    # print("\n----- Metadata -----\n")
-    # print(docs[0].metadata)
-    chunks = split_documents(docs)
-    # print("\n----- First Chunk -----\n")
-    # print(chunks[5].page_content)
 
-    # print("\nChunk Length:", len(chunks[5].page_content))
+    build_vector_store()
 
-    # print("\nMetadata:")
-    # print(chunks[5].metadata)
-    embeddings = create_embeddings()
-    vector_store = create_vector_store(chunks, embeddings)
+    # docs = load_documents()
+    # # print("\n----- First Document Preview -----\n")
+    # # print(docs[0].page_content[:500])
+    # # print("\n----- Metadata -----\n")
+    # # print(docs[0].metadata)
+    # chunks = split_documents(docs)
+    # # print("\n----- First Chunk -----\n")
+    # # print(chunks[5].page_content)
 
-    retriever = get_retriever(vector_store)
+    # # print("\nChunk Length:", len(chunks[5].page_content))
 
-    print("\nTesting retrieval...\n")
+    # # print("\nMetadata:")
+    # # print(chunks[5].metadata)
+    # embeddings = create_embeddings()
+    # vector_store = create_vector_store(chunks, embeddings)
 
-    results = retriever.invoke("What is an LLM agent?")
+    # retriever = get_retriever(vector_store)
 
-    print(f"Retrieved {len(results)} documents.\n")
+    # print("\nTesting retrieval...\n")
 
-    for i, doc in enumerate(results, start=1):
-        print(f"---------- Document {i} ----------")
-        print(doc.page_content[:300])
-        print()
+    # results = retriever.invoke("What is an LLM agent?")
+
+    # print(f"Retrieved {len(results)} documents.\n")
+
+    # for i, doc in enumerate(results, start=1):
+    #     print(f"---------- Document {i} ----------")
+    #     print(doc.page_content[:300])
+    #     print()
