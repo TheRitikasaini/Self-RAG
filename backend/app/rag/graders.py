@@ -4,7 +4,7 @@ from app.rag.schemas import BinaryScore
 from app.rag.state import GraphState
 from app.rag.retrieval import retrieve
 from app.rag.exceptions import handle_llm_error
-
+from app.core.logger import logger
 llm = create_llm()
 
 structured_llm = llm.with_structured_output(BinaryScore)
@@ -43,7 +43,7 @@ def grade_documents(state: GraphState):
     Determine whether the retrieved documents are relevant to the question.
     """
 
-    print("--- CHECK DOCUMENT RELEVANCE ---")
+    logger.info("📑 Grading retrieved documents")
 
     question = state["question"]
     documents = state["documents"]
@@ -66,14 +66,14 @@ def grade_documents(state: GraphState):
 
         if grade == "yes":
 
-            print("✅ Relevant document")
+            logger.debug("Accepted Document")
 
             filtered_docs.append(doc)
 
         else:
 
-            print("❌ Irrelevant document")
-    print(f"Relevant documents after grading: {len(filtered_docs)}")
+            logger.info("Document filtered out")
+    logger.info("Relevant documents after grading: %d", len(filtered_docs))
     return {
         "question": question,
         "documents": filtered_docs,
@@ -84,7 +84,7 @@ def grade_generation(state: GraphState):
     Determine whether the generated answer is grounded in the retrieved documents.
     """
 
-    print("---CHECK HALLUCINATIONS---")
+    logger.info("🛡️ Checking hallucinations")
 
     documents = state["documents"]
     generation = state["generation"]
@@ -106,7 +106,7 @@ def grade_generation(state: GraphState):
 
     grade = score.binary_score.strip().lower() #type: ignore
 
-    print(f"Hallucination Grade: {grade}")
+    logger.info("Hallucination Grade: %s", grade)
 
     return grade
 
@@ -115,7 +115,7 @@ def grade_answer(state: GraphState):
     Determine whether the generated answer resolves the user's question.
     """
 
-    print("---CHECK ANSWER QUALITY---")
+    logger.info("✅ Evaluating answer quality")
 
     question = state["question"]
     generation = state["generation"]
@@ -133,6 +133,6 @@ def grade_answer(state: GraphState):
 
     grade = score.binary_score.strip().lower() # type: ignore
 
-    print(f"Answer Grade: {grade}")
+    logger.info("Answer Grade: %s", grade)
 
     return grade

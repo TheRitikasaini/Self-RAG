@@ -1,5 +1,5 @@
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
-
+from app.core.logger import logger
 
 def handle_llm_error(error: Exception) -> None:
     """
@@ -10,12 +10,12 @@ def handle_llm_error(error: Exception) -> None:
         message = str(error)
 
         if "RESOURCE_EXHAUSTED" in message:
-            print("\n❌ Gemini API quota exceeded.")
-            print("Please wait for your quota to reset or use a different API key.")
+            logger.error("Gemini API quota exceeded")
+            logger.info("Please wait for your quota to reset or use a different API key.")
             return
 
         if "429" in message:
-            print("\n❌ Too many requests sent to Gemini.")
+            logger.error("Too many requests sent to Gemini.")
             return
 
-    print(f"\n❌ Unexpected LLM error:\n{error}")
+    logger.error(f"\nUnexpected LLM error:\n{error}")

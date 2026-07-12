@@ -1,5 +1,9 @@
+from pydoc import doc
+
 from app.rag.ingestion import create_retriever
 from app.rag.state import GraphState
+from app.core.logger import logger
+
 # Create the retriever once
 retriever = create_retriever()
 
@@ -9,19 +13,25 @@ def retrieve(state: GraphState) -> GraphState:
     Retrieve relevant documents for the user's question.
     """
 
-    print("--- RETRIEVE ---")
+    logger.info("📥 Retrieving documents")
 
     question = state["question"]
 
     documents = retriever.invoke(question)
 
-    print(f"Retrieved {len(documents)} documents")
+    logger.info("Retrieved %d document(s)", len(documents))
 
 
     for i, doc in enumerate(documents):
-        print(f"\n----- Document {i+1} -----")
-        print(f"Metadata: {doc.metadata}")
-        print(doc.page_content[:500])
+        logger.debug(
+            "Retrieved Document: %s",
+            doc.metadata.get("title")
+        )
+
+        logger.debug(
+            "Metadata: %s",
+            doc.metadata
+        )
 
     return {
         "question": question,

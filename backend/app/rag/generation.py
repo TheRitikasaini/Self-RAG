@@ -1,14 +1,14 @@
 from app.rag.state import GraphState
 from app.rag.graders import generation_chain
 from app.rag.exceptions import handle_llm_error
-
+from app.core.logger import logger
 
 def generate(state: GraphState):
     """
     Generate an answer using the retrieved documents.
     """
 
-    print("---GENERATE---")
+    logger.info("🤖 Generating response")
 
     question = state["question"]
     documents = state["documents"]
@@ -49,4 +49,4 @@ if __name__ == "__main__":
 
     state = generate(state) # type: ignore
 
-    print(state["generation"])
+    logger.info(state["generation"])

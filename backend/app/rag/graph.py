@@ -13,21 +13,21 @@ from app.rag.retrieval import retrieve
 from app.rag.graders import grade_documents
 from app.rag.transform import transform_query
 from app.rag.generation import generate
-
+from app.core.logger import logger
 def decide_to_generate(state: GraphState) -> str:
     """
     Decide whether to generate an answer or rewrite the question.
     """
 
-    print("---ASSESS GRADED DOCUMENTS---")
+    logger.info("📋 Assessing retrieved documents")
 
     if not state["documents"]:
-        print(
-            "---DECISION: ALL DOCUMENTS ARE NOT RELEVANT TO QUESTION, TRANSFORM QUERY---"
+        logger.info(
+            "➡️ Decision: Rewrite query"
         )
         return "transform_query"
 
-    print("---DECISION: GENERATE---")
+    logger.info("➡️ Decision: Generate answer")
 
     return "generate"
 
@@ -41,29 +41,28 @@ def grade_generation_v_documents_and_question(state: GraphState) -> str:
         "not useful"
     """
 
-    print("---CHECK HALLUCINATIONS---")
 
     hallucination_grade = grade_generation(state)
 
     if hallucination_grade == "yes":
 
-        print("---DECISION: GENERATION IS GROUNDED IN DOCUMENTS---")
+        logger.info("➡️ Decision: Generation is grounded")
 
-        print("---GRADE GENERATION vs QUESTION---")
+        logger.info("📝 Validating generated answer")
 
         answer_grade = grade_answer(state)
 
         if answer_grade == "yes":
 
-            print("---DECISION: GENERATION ADDRESSES QUESTION---")
+            logger.info("➡️ Decision: Answer accepted")
 
             return "useful"
 
-        print("---DECISION: GENERATION DOES NOT ADDRESS QUESTION---")
+        logger.info("➡️ Decision: Answer not useful")
 
         return "not useful"
 
-    print("---DECISION: GENERATION IS NOT GROUNDED IN DOCUMENTS---")
+    logger.info("➡️ Decision: Generation is grounded")
 
     return "not supported"
 

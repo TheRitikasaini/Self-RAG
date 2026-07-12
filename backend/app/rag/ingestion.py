@@ -13,6 +13,8 @@ from app.rag.config import (
     CHUNK_SIZE,
     CHUNK_OVERLAP,
 )
+from app.core.logger import logger
+
 # Load environment variables
 load_dotenv()
 
@@ -32,12 +34,12 @@ URLS = [
 def load_documents():
     """Load documents from the predefined URLs."""
 
-    print("Loading documents...")
+    logger.info("Loading documents...")
 
     loader = WebBaseLoader(URLS)
     documents = loader.load()
 
-    print(f"✅ Loaded {len(documents)} documents.")
+    logger.info(f"✅ Loaded {len(documents)} documents.")
 
     return documents
 
@@ -45,19 +47,19 @@ def load_documents():
 def split_documents(documents):
     """Split documents into smaller chunks for processing."""
 
-    print("Splitting documents into chunks...")
+    logger.info("Splitting documents into chunks...")
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
     chunks = text_splitter.split_documents(documents)
 
-    print(f"✅ Created {len(chunks)} chunks.")
+    logger.info(f"✅ Created {len(chunks)} chunks.")
 
     return chunks
 
 def create_embeddings():
     """Initialize Gemini embedding model."""
 
-    print("Initializing Gemini embeddings...")
+    logger.info("Initializing Gemini embeddings...")
 
     return GoogleGenerativeAIEmbeddings(
         model=EMBEDDING_MODEL
@@ -74,7 +76,7 @@ def build_vector_store():
 
     embeddings = create_embeddings()
 
-    print("Creating Chroma vector store...")
+    logger.info("Creating Chroma vector store...")
 
     vector_store = Chroma.from_documents(
         documents=chunks,
@@ -83,7 +85,7 @@ def build_vector_store():
         persist_directory=PERSIST_DIRECTORY,
     )
 
-    print("✅ Vector store created and saved.")
+    logger.info("✅ Vector store created and saved.")
 
     return vector_store
 
@@ -99,7 +101,7 @@ def load_vector_store():
         embedding_function=embeddings,
         persist_directory=PERSIST_DIRECTORY,
     )
-    print(vector_store._collection.count())
+    logger.info(f"✅ Loaded vector store with {vector_store._collection.count()} documents.")
 
     return vector_store
 

@@ -1,14 +1,14 @@
 from app.rag.graders import question_rewriter_chain
 from app.rag.state import GraphState
 from app.rag.exceptions import handle_llm_error
-
+from app.core.logger import logger
 
 def transform_query(state: GraphState):
     """
     Rewrite the user's question to improve retrieval.
     """
 
-    print("---TRANSFORM QUERY---")
+    logger.info("🚀 Transform Query")
 
     question = state["question"]
     documents = state["documents"]
@@ -23,8 +23,8 @@ def transform_query(state: GraphState):
         handle_llm_error(e)
         raise
 
-    print(f"Original: {question}")
-    print(f"Rewritten: {better_question.content}")
+    logger.info(f"Original: {question}")
+    logger.info(f"Rewritten: {better_question.content}")
 
     return {
         "question": better_question.content,
