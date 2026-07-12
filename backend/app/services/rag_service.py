@@ -13,8 +13,15 @@ class RagService:
             }
         )
 
+        sources = []
+        for doc in result["documents"]:
+            sources.append({
+                "title": doc.metadata.get("title", "Unknown Title"),
+                "url": doc.metadata.get("source", "Unknown URL")
+            })
+
         return {
             "question": result["question"],
             "answer": result["generation"],
-            "documents": result["documents"],
+            "documents": sources
         }

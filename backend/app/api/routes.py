@@ -1,5 +1,6 @@
 from fastapi import APIRouter
-from app.models.chat import ChatRequest, ChatResponse
+from app.models.chat import ChatRequest, ChatData
+from app.models.base import ApiResponse
 from app.services.rag_service import RagService
 
 router = APIRouter()
@@ -19,11 +20,16 @@ def health():
         "status": "healthy"
     }
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post("/chat", response_model=ApiResponse[ChatData])
 def chat(request: ChatRequest):
     result = get_rag_service().ask(request.question)
 
-    return ChatResponse(
-        question=result["question"],
-        answer=result["answer"],
+    return ApiResponse(
+        success=True,
+        message="Answer generated successfully.",
+        data=ChatData(
+            question=result["question"],
+            answer=result["answer"],
+            sources=result["documents"]
+        )
     )

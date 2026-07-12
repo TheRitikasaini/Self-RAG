@@ -17,8 +17,10 @@ def retrieve(state: GraphState) -> GraphState:
 
     print(f"Retrieved {len(documents)} documents")
 
+
     for i, doc in enumerate(documents):
         print(f"\n----- Document {i+1} -----")
+        print(f"Metadata: {doc.metadata}")
         print(doc.page_content[:500])
 
     return {
