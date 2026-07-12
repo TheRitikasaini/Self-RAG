@@ -67,48 +67,39 @@ def grade_generation_v_documents_and_question(state: GraphState) -> str:
 
     return "not supported"
 
-workflow = StateGraph(GraphState)
+def create_graph():
 
-workflow.add_node("retrieve", retrieve)
-workflow.add_node("grade_documents", grade_documents)
-workflow.add_node("transform_query", transform_query)
-workflow.add_node("generate", generate)
+    workflow = StateGraph(GraphState)
 
-workflow.add_edge(
-    START,
-    "retrieve",
-)
+    workflow.add_node("retrieve", retrieve)
+    workflow.add_node("grade_documents", grade_documents)
+    workflow.add_node("transform_query", transform_query)
+    workflow.add_node("generate", generate)
 
-workflow.add_edge(
-    "retrieve",
-    "grade_documents",
-)
+    workflow.add_edge(START,"retrieve")
 
-workflow.add_conditional_edges(
-    "grade_documents",
-    decide_to_generate,
-    {
-        "transform_query": "transform_query",
-        "generate": "generate",
-    },
-)
+    workflow.add_edge("retrieve","grade_documents",)
 
-workflow.add_edge(
-    "transform_query",
-    "retrieve",
-)
+    workflow.add_conditional_edges("grade_documents",
+        decide_to_generate,
+        {"transform_query": "transform_query",
+            "generate": "generate",},
+    )
 
-workflow.add_conditional_edges(
-    "generate",
-    grade_generation_v_documents_and_question,
-    {
-        "not supported": "generate",
-        "useful": END,
-        "not useful": "transform_query",
-    },
-)
+    workflow.add_edge("transform_query","retrieve",)
 
-app = workflow.compile()
+    workflow.add_conditional_edges("generate",
+        grade_generation_v_documents_and_question,
+        {
+            "not supported": "generate",
+            "useful": END,
+            "not useful": "transform_query",
+        },
+    )
+
+    return workflow.compile()
+
+graph = create_graph()
 
 if __name__ == "__main__":
 
@@ -117,7 +108,7 @@ if __name__ == "__main__":
     }
 
     try:
-        result = app.invoke(inputs) # type: ignore
+        result = graph.invoke(inputs) # type: ignore
 
         print("\nFINAL ANSWER\n")
         print(result["generation"])
