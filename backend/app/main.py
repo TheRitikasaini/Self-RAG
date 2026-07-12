@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from app.api.routes import router
 
 app = FastAPI(
     title="Self-RAG API",
@@ -7,16 +8,4 @@ app = FastAPI(
 )
 
 
-@app.get("/")
-def root():
-    return {
-        "message": "Self-RAG API is running!"
-    }
-
-
-@app.get("/health")
-def health():
-    return {
-        "status": "healthy"
-    }
-
+app.include_router(router)
