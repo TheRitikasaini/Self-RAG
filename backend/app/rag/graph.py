@@ -14,22 +14,30 @@ from app.rag.graders import grade_documents
 from app.rag.transform import transform_query
 from app.rag.generation import generate
 from app.core.logger import logger
-def decide_to_generate(state: GraphState) -> str:
-    """
-    Decide whether to generate an answer or rewrite the question.
-    """
+
+MAX_REWRITES = 1
+
+def decide_to_generate(state: GraphState):
 
     logger.info("📋 Assessing retrieved documents")
 
-    if not state["documents"]:
-        logger.info(
-            "➡️ Decision: Rewrite query"
-        )
-        return "transform_query"
+    if state["documents"]:
+        logger.info("➡️ Decision: Generate answer")
+        return "generate"
 
-    logger.info("➡️ Decision: Generate answer")
+    rewrite_count = state["rewrite_count"]
 
-    return "generate"
+    if rewrite_count >= MAX_REWRITES:
+        logger.info("➡️ Decision: No relevant documents found")
+        return "no_answer"
+
+    logger.info(
+        "➡️ Decision: Rewrite query (%d/%d)",
+        rewrite_count + 1,
+        MAX_REWRITES,
+    )
+
+    return "transform_query"
 
 def grade_generation_v_documents_and_question(state: GraphState) -> str:
     """
@@ -62,9 +70,23 @@ def grade_generation_v_documents_and_question(state: GraphState) -> str:
 
         return "not useful"
 
-    logger.info("➡️ Decision: Generation is grounded")
+    logger.info("➡️ Decision: Generation is NOT grounded")
 
     return "not supported"
+
+def no_answer(state: GraphState):
+
+    logger.warning(
+        "No relevant documents found after multiple retrieval attempts."
+    )
+
+    return {
+        "generation":
+        (
+            "I couldn't answer this question because the current "
+            "knowledge base doesn't contain enough relevant information."
+        )
+    }
 
 def create_graph():
 
@@ -74,6 +96,7 @@ def create_graph():
     workflow.add_node("grade_documents", grade_documents)
     workflow.add_node("transform_query", transform_query)
     workflow.add_node("generate", generate)
+    workflow.add_node("no_answer",no_answer,)
 
     workflow.add_edge(START,"retrieve")
 
@@ -82,9 +105,13 @@ def create_graph():
     workflow.add_conditional_edges("grade_documents",
         decide_to_generate,
         {"transform_query": "transform_query",
-            "generate": "generate",},
+            "generate": "generate",
+            "no_answer": "no_answer",},
     )
-
+    workflow.add_edge(
+        "no_answer",
+        END,
+    )
     workflow.add_edge("transform_query","retrieve",)
 
     workflow.add_conditional_edges("generate",

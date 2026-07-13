@@ -5,52 +5,41 @@ from app.rag import llm
 
 retrieval_grader_prompt = PromptTemplate(
     template="""
-You are a grader assessing the relevance of a retrieved document to a user question.
+You are evaluating whether a retrieved document contains enough information to answer the user's question.
 
-Here is the retrieved document:
-
-{document}
-
-Here is the user question:
-
+Question:
 {question}
 
-If the document contains information that is relevant to answering the question,
-grade it as relevant.
+Retrieved document:
+{document}
 
-It does not need to answer the entire question.
-It only needs to contain relevant information.
+Answer YES only if this document contains enough information to answer the user's question.
+
+Do NOT answer YES just because the document is about the same general topic.
 
 Return only:
-
 yes
-
 or
-
 no
 """,
-    input_variables=["document", "question"],
+    input_variables=["question", "document"],
 )
 
 question_rewriter_prompt = PromptTemplate(
     template="""
 You are a query rewriter for a Retrieval-Augmented Generation (RAG) system.
 
-The vector store contains technical documents about:
+Your task is to rewrite the user's query to improve vector search retrieval while preserving the original meaning.
 
-- LLM-powered autonomous agents
-- Prompt engineering
-- Reward models
-- Large language models and AI systems
+Rules:
+- Preserve the user's original intent.
+- Do NOT answer the question.
+- Do NOT introduce new topics.
+- Do NOT remove important details.
+- If the question is already clear, return it unchanged.
+- If the question is unrelated to the knowledge base, DO NOT invent a different question. Return the original question unchanged.
 
-Your task is to rewrite the user's question so it is better suited for semantic retrieval.
-
-Do not change the user's intent.
-
-If the question is ambiguous, assume it refers to the AI/LLM domain rather than unrelated topics.
-
-Original question:
-
+User question:
 {question}
 
 Return only the rewritten question.

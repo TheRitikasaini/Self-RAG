@@ -23,12 +23,12 @@ def transform_query(state: GraphState):
         handle_llm_error(e)
         raise
 
-    logger.info(f"Original: {question}")
-    logger.info(f"Rewritten: {better_question.content}")
+    logger.info("Original question: %s", question)
+    logger.info("Rewritten question: %s", better_question.content)
 
     return {
         "question": better_question.content,
-        "documents": documents,
+        "rewrite_count": state["rewrite_count"] + 1,
     }
 
 if __name__ == "__main__":
@@ -36,6 +36,7 @@ if __name__ == "__main__":
     state = {
         "question": "What is react?",
         "documents": [],
+        "rewrite_count": 0
     }
 
     result = transform_query(state) # type: ignore

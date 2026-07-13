@@ -1,6 +1,5 @@
 from app.rag.graph import graph
 
-
 class RagService:
     """
     Service layer responsible for interacting with the Self-RAG workflow.
@@ -9,7 +8,8 @@ class RagService:
     def ask(self, question: str) -> dict:
         result = graph.invoke(
             {
-                "question": question #type: ignore
+                "question": question, # type: ignore
+                "rewrite_count": 0
             }
         )
 

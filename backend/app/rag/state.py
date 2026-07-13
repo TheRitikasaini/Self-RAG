@@ -7,7 +7,8 @@ class GraphState(TypedDict):
     """
     Represents the shared state of the Self-RAG graph.
     """
-
+    original_question: str
     question: str
     documents: List[Document]
     generation: str
+    rewrite_count: int
