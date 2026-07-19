@@ -9,7 +9,7 @@ from langgraph.graph import (
     StateGraph,
 )
 from app.rag.state import GraphState
-from app.rag.retrieval import retrieve
+from app.rag.retrieval import create_retrieve_node
 from app.rag.graders import grade_documents
 from app.rag.transform import transform_query
 from app.rag.generation import generate
@@ -96,11 +96,11 @@ def no_answer(state: GraphState):
         )
     }
 
-def create_graph():
+def create_graph(retriever):
 
     workflow = StateGraph(GraphState)
 
-    workflow.add_node("retrieve", retrieve)
+    workflow.add_node("retrieve", create_retrieve_node(retriever))
     workflow.add_node("grade_documents", grade_documents)
     workflow.add_node("transform_query", transform_query)
     workflow.add_node("generate", generate)
@@ -141,7 +141,8 @@ if __name__ == "__main__":
     }
 
     try:
-        result = create_graph().invoke(inputs) # type: ignore
+        from app.rag.ingestion import create_retriever
+        result = create_graph(create_retriever("your_collection_id")).invoke(inputs) # type: ignore
 
         print("\nFINAL ANSWER\n")
         print(result["generation"])

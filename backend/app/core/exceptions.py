@@ -10,6 +10,10 @@ class RagServiceError(Exception):
     """Raised when the RAG workflow cannot complete a request safely."""
 
 
+class DocumentIngestionError(Exception):
+    """Raised when a submitted web document cannot be ingested."""
+
+
 async def global_exception_handler(
     request: Request,
     exc: Exception,

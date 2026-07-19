@@ -2,7 +2,6 @@ from app.rag.llm import create_llm
 from app.rag.prompts import retrieval_grader_prompt, question_rewriter_prompt, rag_prompt, hallucination_grader_prompt, answer_grader_prompt
 from app.rag.schemas import BinaryScore
 from app.rag.state import GraphState
-from app.rag.retrieval import retrieve
 from app.rag.exceptions import handle_llm_error
 from app.core.logger import logger
 llm = create_llm()

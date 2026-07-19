@@ -1,13 +1,18 @@
 import os
 
 from dotenv import load_dotenv
+
+# Some websites reject requests without a User-Agent. This must be set before
+# importing WebBaseLoader, which reads the value during module initialization.
+load_dotenv()
+os.environ["USER_AGENT"] = os.getenv("USER_AGENT", "SelfRAGBot/1.0")
+
 from langchain_chroma import Chroma
-from app.rag.config import COLLECTION_NAME, PERSIST_DIRECTORY, EMBEDDING_MODEL, TOP_K
+from app.rag.config import PERSIST_DIRECTORY, EMBEDDING_MODEL, TOP_K
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import WebBaseLoader
 from app.rag.config import (
-    COLLECTION_NAME,
     PERSIST_DIRECTORY,
     EMBEDDING_MODEL,
     CHUNK_SIZE,
@@ -15,28 +20,12 @@ from app.rag.config import (
 )
 from app.core.logger import logger
 
-# Load environment variables
-load_dotenv()
-
-# Some websites reject requests without a User-Agent
-os.environ["USER_AGENT"] = os.getenv(
-    "USER_AGENT",
-    "SelfRAGBot/1.0"
-)
-
-URLS = [
-    "https://lilianweng.github.io/posts/2023-06-23-agent/",
-    "https://lilianweng.github.io/posts/2023-03-15-prompt-engineering/",
-    "https://lilianweng.github.io/posts/2024-04-12-reward-models/",
-]
-
-
-def load_documents():
-    """Load documents from the predefined URLs."""
+def load_documents(urls: list[str]):
+    """Load documents from user-submitted public URLs."""
 
     logger.info("Loading documents...")
 
-    loader = WebBaseLoader(URLS)
+    loader = WebBaseLoader(urls)
     documents = loader.load()
 
     logger.info(f"✅ Loaded {len(documents)} documents.")
@@ -65,13 +54,8 @@ def create_embeddings():
         model=EMBEDDING_MODEL
     )
 
-def build_vector_store():
-    """
-    Build and persist the Chroma vector store.
-    """
-
-    documents = load_documents()
-
+def build_vector_store_from_documents(documents, collection_name: str):
+    """Chunk documents and persist them in an isolated Chroma collection."""
     chunks = split_documents(documents)
 
     embeddings = create_embeddings()
@@ -81,7 +65,7 @@ def build_vector_store():
     vector_store = Chroma.from_documents(
         documents=chunks,
         embedding=embeddings,
-        collection_name=COLLECTION_NAME,
+        collection_name=collection_name,
         persist_directory=PERSIST_DIRECTORY,
     )
 
@@ -89,7 +73,12 @@ def build_vector_store():
 
     return vector_store
 
-def load_vector_store():
+
+def build_vector_store(urls: list[str], collection_name: str):
+    """Build a vector store from user-submitted public URLs."""
+    return build_vector_store_from_documents(load_documents(urls), collection_name)
+
+def load_vector_store(collection_name: str):
     """
     Load the persisted Chroma vector store.
     """
@@ -97,7 +86,7 @@ def load_vector_store():
     embeddings = create_embeddings()
 
     vector_store = Chroma(
-        collection_name=COLLECTION_NAME,
+        collection_name=collection_name,
         embedding_function=embeddings,
         persist_directory=PERSIST_DIRECTORY,
     )
@@ -105,46 +94,13 @@ def load_vector_store():
 
     return vector_store
 
-def create_retriever():
+def create_retriever(collection_name: str):
     """
     Create a retriever from the persisted vector store.
     """
 
-    vector_store = load_vector_store()
+    vector_store = load_vector_store(collection_name)
 
     return vector_store.as_retriever(
         search_kwargs={"k": TOP_K}
     )
-
-if __name__ == "__main__":
-
-    build_vector_store()
-
-    # docs = load_documents()
-    # # print("\n----- First Document Preview -----\n")
-    # # print(docs[0].page_content[:500])
-    # # print("\n----- Metadata -----\n")
-    # # print(docs[0].metadata)
-    # chunks = split_documents(docs)
-    # # print("\n----- First Chunk -----\n")
-    # # print(chunks[5].page_content)
-
-    # # print("\nChunk Length:", len(chunks[5].page_content))
-
-    # # print("\nMetadata:")
-    # # print(chunks[5].metadata)
-    # embeddings = create_embeddings()
-    # vector_store = create_vector_store(chunks, embeddings)
-
-    # retriever = get_retriever(vector_store)
-
-    # print("\nTesting retrieval...\n")
-
-    # results = retriever.invoke("What is an LLM agent?")
-
-    # print(f"Retrieved {len(results)} documents.\n")
-
-    # for i, doc in enumerate(results, start=1):
-    #     print(f"---------- Document {i} ----------")
-    #     print(doc.page_content[:300])
-    #     print()
