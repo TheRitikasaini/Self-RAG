@@ -12,3 +12,4 @@ class GraphState(TypedDict):
     documents: List[Document]
     generation: str
     rewrite_count: int
+    generation_count: int

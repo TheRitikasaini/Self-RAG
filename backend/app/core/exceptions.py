@@ -6,12 +6,16 @@ from app.models.base import (
     ErrorDetail,
 )
 
+class RagServiceError(Exception):
+    """Raised when the RAG workflow cannot complete a request safely."""
+
+
 async def global_exception_handler(
     request: Request,
     exc: Exception,
 ):
 
-    logger.exception(exc)
+    logger.exception("Unhandled request error: %s", exc)
 
     return JSONResponse(
         status_code=500,
@@ -19,10 +23,7 @@ async def global_exception_handler(
             success=False,
             message="Internal server error.",
             errors=[
-                ErrorDetail(
-                    code="INTERNAL_SERVER_ERROR",
-                    detail=str(exc),
-                )
+                ErrorDetail(code="INTERNAL_SERVER_ERROR", detail="An unexpected error occurred."),
             ],
         ).model_dump(),
     )

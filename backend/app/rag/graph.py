@@ -16,6 +16,7 @@ from app.rag.generation import generate
 from app.core.logger import logger
 
 MAX_REWRITES = 1
+MAX_GENERATIONS = 2
 
 def decide_to_generate(state: GraphState):
 
@@ -68,9 +69,16 @@ def grade_generation_v_documents_and_question(state: GraphState) -> str:
 
         logger.info("➡️ Decision: Answer not useful")
 
+        if state["rewrite_count"] >= MAX_REWRITES:
+            return "no_answer"
+
         return "not useful"
 
     logger.info("➡️ Decision: Generation is NOT grounded")
+
+    if state.get("generation_count", 0) >= MAX_GENERATIONS:
+        logger.warning("Generation retry limit reached")
+        return "no_answer"
 
     return "not supported"
 
@@ -120,12 +128,11 @@ def create_graph():
             "not supported": "generate",
             "useful": END,
             "not useful": "transform_query",
+            "no_answer": "no_answer",
         },
     )
 
     return workflow.compile()
-
-graph = create_graph()
 
 if __name__ == "__main__":
 
@@ -134,7 +141,7 @@ if __name__ == "__main__":
     }
 
     try:
-        result = graph.invoke(inputs) # type: ignore
+        result = create_graph().invoke(inputs) # type: ignore
 
         print("\nFINAL ANSWER\n")
         print(result["generation"])

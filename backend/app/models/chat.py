@@ -1,8 +1,12 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List
 
 class ChatRequest(BaseModel):
-    question: str
+    question: str = Field(
+        min_length=2,
+        max_length=2_000,
+        description="The question to answer from the knowledge base.",
+    )
 
 class Source(BaseModel):
     title: str

@@ -32,6 +32,7 @@ def generate(state: GraphState):
         "question": question,
         "documents": documents,
         "generation": response.content,
+        "generation_count": state.get("generation_count", 0) + 1,
     }
 
 if __name__ == "__main__":
